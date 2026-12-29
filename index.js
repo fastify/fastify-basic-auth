@@ -127,7 +127,8 @@ async function fastifyBasicAuth (fastify, opts) {
     }
 
     function done (err) {
-      if (err !== undefined) {
+      // `done(null)` is the Node.js callback convention for "no error"
+      if (err !== undefined && err !== null) {
         // We set the status code to be `errorResponseCode` (normally 401) if it is not set
         if (!err.statusCode) {
           err.statusCode = errorResponseCode

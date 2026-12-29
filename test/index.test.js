@@ -40,6 +40,72 @@ test('Basic', async t => {
   t.assert.strictEqual(statusCode, 200)
 })
 
+test('Basic - done(null) means no error', async t => {
+  t.plan(2)
+
+  const fastify = Fastify()
+  await fastify.register(basicAuth, { validate })
+
+  function validate (_username, _password, _req, _res, done) {
+    done(null)
+  }
+
+  fastify.after(() => {
+    fastify.route({
+      method: 'GET',
+      url: '/',
+      preHandler: fastify.basicAuth,
+      handler: (_req, reply) => {
+        reply.send({ hello: 'world' })
+      }
+    })
+  })
+
+  const { statusCode, body } = await fastify.inject({
+    url: '/',
+    method: 'GET',
+    headers: {
+      authorization: basicAuthHeader('user', 'pwd')
+    }
+  })
+
+  t.assert.deepStrictEqual(JSON.parse(body), { hello: 'world' })
+  t.assert.strictEqual(statusCode, 200)
+})
+
+test('Basic - promise resolving to null means no error', async t => {
+  t.plan(2)
+
+  const fastify = Fastify()
+  await fastify.register(basicAuth, { validate })
+
+  async function validate (_username, _password, _req, _res) {
+    return null
+  }
+
+  fastify.after(() => {
+    fastify.route({
+      method: 'GET',
+      url: '/',
+      preHandler: fastify.basicAuth,
+      handler: (_req, reply) => {
+        reply.send({ hello: 'world' })
+      }
+    })
+  })
+
+  const { statusCode, body } = await fastify.inject({
+    url: '/',
+    method: 'GET',
+    headers: {
+      authorization: basicAuthHeader('user', 'pwd')
+    }
+  })
+
+  t.assert.deepStrictEqual(JSON.parse(body), { hello: 'world' })
+  t.assert.strictEqual(statusCode, 200)
+})
+
 test('Basic utf8: true', async t => {
   t.plan(2)
 
